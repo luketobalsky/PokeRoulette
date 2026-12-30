@@ -108,12 +108,13 @@ td.c{background:var(--acc);color:#1b1300;font-weight:900;border-radius:6px}
 .tie button{appearance:none;border:0;background:var(--acc);color:#1b1300;font:900 15px Rubik,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;cursor:pointer}
 .slot.starter .k::after{content:" ★"}
 .hide{display:none}
-.gm{position:absolute;left:6px;top:34px;display:flex;flex-direction:column;gap:3px;z-index:1}
-.gm i{font:900 11px/18px Rubik,system-ui,sans-serif;font-style:normal;width:18px;height:18px;border-radius:50%;text-align:center;box-shadow:0 1px 2px #0004}
+.gm{position:absolute;left:5px;top:33px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;z-index:1}
+.gm i{font:900 10px/16px Rubik,system-ui,sans-serif;font-style:normal;min-width:16px;height:16px;padding:0 3px;border-radius:9px;text-align:center;box-shadow:0 1px 2px #0004;white-space:nowrap}
 .gm .d{background:#2f6fe0;color:#fff}.gm .p{background:#ffb3d9;color:#5a1238}.gm .t{background:#8d949e;color:#fff}
 .inv{display:none;position:absolute;inset:0;place-items:center;pointer-events:none;z-index:2;background:color-mix(in srgb,#e0312f 14%,transparent)}
 .inv b{transform:rotate(-24deg);font:900 clamp(18px,5.5vw,26px)/1 Rubik,system-ui,sans-serif;color:#e0312f;border:3px solid #e0312f;border-radius:8px;padding:3px 8px;background:color-mix(in srgb,var(--screen) 70%,transparent);opacity:.9;letter-spacing:.04em}
 .slot.invalid .inv{display:grid}
+.key.hide{display:none}
 .key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px;color:var(--mute);margin:-4px 0 10px}
 .key .gm{position:static;flex-direction:row}
 .rr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -144,6 +145,7 @@ td.c{background:var(--acc);color:#1b1300;font-weight:900;border-radius:6px}
     <div class="rr"><input id="rrNum" type="number" inputmode="numeric" min="0" max="99" aria-label="Number of rerolls"><button class="chip" id="rrInf" aria-pressed="false">∞ Infinite</button></div></div>
   <p class="lbl">Generation</p>
   <div class="chips" id="gens"></div>
+  <div id="playRow" class="hide" style="margin-top:12px"><p class="lbl">Playing</p><div class="chips" id="plays"></div></div>
   <p class="lbl" style="margin-top:12px">Goal</p>
   <div class="seg" id="goal">
     <button data-v="high">Beat Arceus<b>total over 720</b></button>
@@ -159,7 +161,7 @@ td.c{background:var(--acc);color:#1b1300;font-weight:900;border-radius:6px}
 <section class="panel" aria-label="Slots">
   <div class="goal"><h2 id="roundTitle">Round 1 of 6</h2><span class="tgt" id="tgt">Beat 720</span></div>
   <p class="hint" id="hint">Tap a Pokémon to keep its slot's stat.</p>
-  <p class="key hide" id="key"><span class="gm"><i class="d">D</i><i class="p">P</i><i class="t">P</i></span><span>Diamond · Pearl · Platinum: catchable before the Elite Four</span></p>
+  <p class="key hide" id="key"></p>
   <div class="grid" id="grid"></div>
   <div class="lockbar one" id="lockbar"><button class="btn go" id="lock" disabled>Pick one to keep</button><button class="btn alt rb hide" id="reroll">Reroll</button></div>
 </section>
@@ -1231,7 +1233,14 @@ const STARTERS=[[['Bulbasaur','Venusaur'],['Charmander','Charizard'],['Squirtle'
 [['Rowlet','Decidueye'],['Litten','Incineroar'],['Popplio','Primarina']],
 [['Grookey','Rillaboom'],['Scorbunny','Cinderace'],['Sobble','Inteleon']],
 [['Sprigatito','Meowscarada'],['Fuecoco','Skeledirge'],['Quaxly','Quaquaval']]];
-const DPPT='0000000000000000000000007700000000770000770000000000077000000077777700077777770044000000000777700000000000040044740007700540440077004444400000700000000000000000007700007007704400000077600007004774410270700047000407700004407707044000400000440700000000000000000000007777700000000774440000000000000007400000007700000070000000000000000044000077000000007700004447404400000000000000000000000077777777777777777777777777777777777777777721227117765777777777777777777777744444444444444444477712004000000';
+const GAMES={1:[['R','Red','#e3350d','#fff'],['B','Blue','#2f6fe0','#fff'],['Y','Yellow','#f5c400','#3a2c00'],['FR','FireRed','#ff6a2b','#fff'],['LG','LeafGreen','#3fa34d','#fff']],
+2:[['HG','HeartGold','#d4a017','#2b2000'],['SS','SoulSilver','#b8c0ca','#1d2430']],
+3:[['R','Ruby','#c8102e','#fff'],['E','Emerald','#1a9c5a','#fff'],['S','Sapphire','#1f4fb4','#fff']],
+4:[['D','Diamond','#2f6fe0','#fff'],['P','Pearl','#ffb3d9','#5a1238'],['P','Platinum','#8d949e','#fff']],
+5:[['B','Black','#1c1c1c','#fff'],['W','White','#f4f4f4','#1c1c1c'],['B2','Black 2','#2c3e5c','#fff'],['W2','White 2','#dfe7f1','#1c2a3d']]};
+/* per-generation pre-Elite Four availability: one base-36 bitmask per National Dex number (bit k = GAMES[gen][k]); 0 = invalid */
+const AVAIL={1:'vvvvvvvvvvvvrrrvvvvvvv99vrmmvvvvvvvvmmvvvvdddvvvvvvqqffttddvvvvvvvvvmmmvvvvvvvnnvvvvvvvvvffvvvvvvvvvvvvvvvvrrrvvvvvvvvvnnvdr9imvvvvvvvvvvvvvvvvvvvvvv00',2:'00000000033333333333333300333333333322333333333333322331111333333333333333333333333333333333333333333333333333330333333333330333333333330000000000333003333333333333221133303333333333333333333333333333333333133333330223333333212003110333330330330333210',3:'00000000000000000000000077770000000077777777700000000770000000777777000777770000770770077000000000077000000077770007777770000070770000000000000000000000000000000000000077770700770007770000000000000000077000000000070007700700007007770000000000000000000777777777777777777666333777777755777777777777777776377755777777577777777777777777771643777777777777777777777777777777777770007770041200',4:'0000000000000000000000007700000000770000770000000000077000000077777700077777770044000000000777700000000000040044740007700540440077004444400000700000000000000000007700007007704400000077600007004774410270700047000407700004407707044000400000440700000000000000000000007777700000000774440000000000000007400000007700000070000000000000000044000077000000007700004447404400000000000000000000000077777777777777777777777777777777777777777721227117765777777777777777777777744444444444444444477712004000000',5:'000000000000000000cc000000cc000000cccc00cc00000000000cc00cc000000000000000000000cc000cccc00000c0000000000000cc000c00000cc00084c000cccccc00000000000000000000000000000000c000000000ccc0cc000000cc000cc00000000ccc0000ccc00000ccccccc000000000008400000000000000000000000000000000000000c000000000000000000cc8800ccc00000000c0000cc880440ccc00cccccc0000cc000000c00c0000c000ccc000000000cc000000000000000000000000000000c0000000cc0cc00000cc440000000cc000000000cc00cc00000c00cc00c840000cc00c000000000000000000ffffffffffffffffffffff33fff3ffffffffffff333ffffffffffffffffffffffffff3333ffccff555aaaff3ffffffffffffffffffffffffffffffff3ff3fff3ffffaa55333ff3ffff120000000'};
+const badge=([l,n,bg,fg])=>`<i style="background:${bg};color:${fg}${bg==='#f4f4f4'?';outline:1px solid #0003':''}" title="${n}">${l}</i>`;
 const TYP='gp gp gp f f fy w w w b b by bp bp bp ny ny ny n n ny ny p p e e d d p p pd p p pd a a f f na na py py gp gp gp bg bg bp bp d d n n w w F F f f w w wF P P P F F F gp gp gp wp wp rd rd rd f f wP wP es es ny ny ny w wi p p w wi hp hp hp rd P P w w e e gP gP d d F F n p p dr dr n g n w w w w w wP Pa by iP e f b n w wy wi n n w e f n rw rw rw rw ry n iy ey fy D D Dy P P g g g f f f w w w n n ny ny by by bp bp py we we e a na a ay Py Py e e e g wa wa r w gy gy gy n g g by wd wd P k ky wP h P P nP b bs n dy sd a a wp bs br bF ki n n f fr id id wr w w iy wy sy kf kf wD d d n n n F F iP e f n n e f w rd rd rk Py fy Pg g g g f fF fF w wd wd k k n n b b by b bp wg wg wg g gk gk ny ny wy wy Pa Pa Pa bw by g gF n n n bd by bh n n n F F na r n n kh sa sr sr sr FP FP e e e e b b gp p p wk wk w w fd fd f P P n d dD dD g gk ny Dy n p rP rP wd wd w wk dP dP rg rg rb rb w w n n h h h h gy P k P i i iw iw iw w w w wr w D D Dy sP sP sP r i s DP DP w d Dy sP P g g gd f fF fF w w ws ny ny ny n nw b b e e e gp gp r r rs rs b bg by by by e w w g g w wd n hy hy n n h ky n n P pk pk sP sP r Pa n ny hk Dd Dd Dd n F Fs d d pb pk pF pF g w w wy gi gi ki es n dr g e f ay by g i dy id n PF rs h ih eh P P P sD wD fs n hD P w w k g n Pf g g g f fF fF w w w n n n n n k k g g f f w w P P ny ny ny e e r r r Py Py d ds n F F F w wd wd F F bg bg bg bp bp bp ga ga g g w dk dk dk f f g br br kF kF Py h h wr wr ry ry p p k k n n P P P P P P wy wy i i i ng ng ey b bs gp gp wh wh w be be gs gs s s s e e e P P hf hf hf D D D i i i b b de F F D dh dh ks ks n ny ny ky ky f bs kD kD kD bf bf sF rF gF y ey Df De dy Di wF nP bs g g gF f f fP w w wk n nd ny fy fy b b by fn fn a a a g g F Fk n P P sh sh sh a a a a kP kP rw rw pw pD w w en en rD rD ri ri a Fy ea ra D D D sa hg hg hg hg i i yD yD a ky Dd ra Ph fw gy gy gh f f fk w w wa ny ny ny n n b be be F Fi fy ba ba r r w pw pw d d wb wb g g ga ga pf pf nF nF g g g a nP F bw bw hd hd w n n ry n fD es ha wP nD hg D DF DF ea Pa ga wa P P Ps Ph rp bF bF e sy gs kD P sa Fh p pD rs fh e s s g g g f f f w w w n n y y ys b bP bP k k g g n n w wr e e r rf rf gD gD gD d d yw w w ep ep fb fb F F h h P P Pa ka ka ka kn s h F iP dh a a F e ib ib r i Pn ek s s eD ei wD wi sD Dh Dh Dh a F pD F Fk kg e D i h Pg nP br dn wh Fp kp ay g g gk f f fh w w wF n n b b b bk e eF eF n n a a gn gn gn ny r r r f fP fh e e ey ey k k pn pn gh gh dg dg r g gf b bP P P as as as w w yk w w sp sp Dn s rp rp h h yF i i wP w Dw Fh pd nP n ks dF aP gk ha bF ed ds iw Fe ky fp re Di Di Di h sh kg ki kd kf Dk aF FD eD wD gP gD gh gh pF pP pa g sD gD fD eD rP sP n ph'.split(' ');
 const TN={n:['Normal','light-dark(#7a7a52,#b5b58a)'],f:['Fire','light-dark(#d9480f,#ff8a4c)'],w:['Water','light-dark(#2b6cd6,#6fa3ff)'],g:['Grass','light-dark(#2f8a22,#6fd25c)'],e:['Electric','light-dark(#b38600,#ffd23f)'],i:['Ice','light-dark(#1a9bb0,#7fe3f2)'],F:['Fighting','light-dark(#b42d22,#ff6b5e)'],p:['Poison','light-dark(#8e36a3,#d17ce6)'],d:['Ground','light-dark(#a3741f,#e0b469)'],y:['Flying','light-dark(#6a5bd6,#a99dff)'],P:['Psychic','light-dark(#d6336c,#ff7aa8)'],b:['Bug','light-dark(#738510,#bfd13a)'],r:['Rock','light-dark(#937a23,#cfb565)'],h:['Ghost','light-dark(#5b3f99,#a68be0)'],D:['Dragon','light-dark(#4d2fd6,#9d8cff)'],k:['Dark','light-dark(#5c4a3d,#b39a86)'],s:['Steel','light-dark(#5f6d85,#b0bccf)'],a:['Fairy','light-dark(#c9479a,#ff9fd6)']};
 /* Typings before Gen 6 (no Fairy type), and Gen 1 (no Steel type) */
@@ -1251,8 +1260,8 @@ const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let set={gen:'1',goal:'high',mode:'classic',rr:3,inf:false};
-try{const s=JSON.parse(localStorage.getItem('sr-set2')||'{}');if(s.gen)set.gen=s.gen;if(s.goal)set.goal=s.goal;if(s.mode)set.mode=s.mode;if(Number.isFinite(s.rr))set.rr=s.rr;if(typeof s.inf==='boolean')set.inf=s.inf}catch(e){}
+let set={gen:'1',goal:'high',mode:'classic',rr:3,inf:false,play:{}};
+try{const s=JSON.parse(localStorage.getItem('sr-set2')||'{}');if(s.gen)set.gen=s.gen;if(s.goal)set.goal=s.goal;if(s.mode)set.mode=s.mode;if(Number.isFinite(s.rr))set.rr=s.rr;if(typeof s.inf==='boolean')set.inf=s.inf;if(s.play&&typeof s.play==='object')set.play=s.play}catch(e){}
 let best={};try{best=JSON.parse(localStorage.getItem('sr-best2')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('sr-set2',JSON.stringify(set));localStorage.setItem('sr-best2',JSON.stringify(best))}catch(e){}};
 
@@ -1270,10 +1279,18 @@ function loadImg(dex){
 }
 
 let st,timers=[];
-const pool=()=>set.gen==='all'?ALL:ALL.filter(m=>m.g===+set.gen);
+const playIdx=()=>{const v=set.play[set.gen];return Number.isInteger(v)?v:-1};
+const pool=()=>{
+  if(set.gen==='all')return ALL;
+  if(set.mode!=='challenge')return ALL.filter(m=>m.g===+set.gen);
+  const am=AVAIL[set.gen],k=playIdx();
+  if(!am)return ALL.filter(m=>m.g<=+set.gen);
+  /* only Pokémon catchable before the Elite Four: in the chosen game, or in any game of this generation */
+  return ALL.filter(m=>m.dex<=am.length&&(n=>k<0?n>0:(n>>k&1))(parseInt(am[m.dex-1],36)));
+};
 const target=()=>set.goal==='high'?720:200;
 const total=()=>st.slots.reduce((a,x,i)=>a+(x.locked?x.mon.s[i]:0),0);
-const key=()=>set.gen+'-'+set.goal+(set.mode==='challenge'?'-ch':'');
+const key=()=>set.gen+'-'+set.goal+(set.mode==='challenge'?'-ch'+(playIdx()>=0?'-'+playIdx():''):'');
 const byName=n=>ALL.find(m=>m.n===n);
 const tops=m=>{const mx=Math.max(...m.s);return m.s.map((v,i)=>v===mx?i:-1).filter(i=>i>=0)};
 
@@ -1281,13 +1298,16 @@ function renderSettings(){
   $('gens').innerHTML=ROMAN.map((r,i)=>`<button class="chip" data-g="${i+1}" aria-pressed="${set.gen===String(i+1)}">${r}</button>`).join('')+`<button class="chip" data-g="all" aria-pressed="${set.gen==='all'}">All</button>`;
   for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.v===set.mode);
   const ch=set.mode==='challenge';
-  $('rrRow').classList.toggle('hide',!ch);$('key').classList.toggle('hide',!ch);$('rrNum').value=set.rr;$('rrNum').disabled=set.inf;$('rrInf').setAttribute('aria-pressed',set.inf);
+  $('rrRow').classList.toggle('hide',!ch);const gs=GAMES[set.gen];$('key').classList.toggle('hide',!ch||!gs);
+  $('playRow').classList.toggle('hide',!ch||!gs);
+  if(gs){const k=playIdx();$('plays').innerHTML=`<button class="chip" data-k="-1" aria-pressed="${k<0}">Any ${set.gen==='4'?'D/P/Pt':gs.map(g=>g[0]).join('/')}</button>`+gs.map((g,i)=>`<button class="chip" data-k="${i}" aria-pressed="${k===i}">${g[1]}</button>`).join('')}
+  if(gs)$('key').innerHTML=`<span class="gm">${gs.map(badge).join('')}</span><span>${gs.map(g=>g[1]).join(' · ')}: catchable before the Elite Four</span>`;$('rrNum').value=set.rr;$('rrNum').disabled=set.inf;$('rrInf').setAttribute('aria-pressed',set.inf);
   $('reroll').classList.toggle('hide',!ch);$('lockbar').classList.toggle('one',!ch);
   for(const b of $('goal').children)b.setAttribute('aria-pressed',b.dataset.v===set.goal);
   document.body.classList.toggle('low',set.goal==='low');
   $('tgt').textContent=set.goal==='high'?'Beat 720':'Under 200';
   const b=best[key()];
-  $('best').textContent=b!=null?`Best for Gen ${set.gen==='all'?'All':ROMAN[set.gen-1]}, ${set.goal==='high'?'Arceus':'Magikarp'} mode${set.mode==='challenge'?' (challenge)':''}: ${b}`:'';
+  $('best').textContent=b!=null?`Best for Gen ${set.gen==='all'?'All':ROMAN[set.gen-1]}, ${set.goal==='high'?'Arceus':'Magikarp'} mode${set.mode==='challenge'?' (challenge'+(playIdx()>=0&&GAMES[set.gen]?', '+GAMES[set.gen][playIdx()][1]:'')+')':''}: ${b}`:'';
 }
 
 function newGame(){
@@ -1310,8 +1330,9 @@ function paintSlot(i,mon,{pop}={}){
   el.setAttribute('aria-pressed',st.sel===i);
   el.querySelector('.nm').textContent=mon?mon.n:'—';
   el.querySelector('.v').textContent=x.locked?mon.s[i]:'';
-  const gm=el.querySelector('.gm'),av=set.mode==='challenge'&&mon&&mon.dex<=493&&!x.starter?+DPPT[mon.dex-1]:-1;
-  gm.innerHTML=av>0?[[1,'d','D','Diamond'],[2,'p','P','Pearl'],[4,'t','P','Platinum']].filter(([b])=>av&b).map(([,c,l,n])=>`<i class="${c}" title="${n}">${l}</i>`).join(''):'';
+  const gs=GAMES[set.gen],am=AVAIL[set.gen],gm=el.querySelector('.gm');
+  const av=set.mode==='challenge'&&mon&&am&&mon.dex<=am.length&&!x.starter?parseInt(am[mon.dex-1],36):-1;
+  gm.innerHTML=av>0?gs.filter((_,k)=>av>>k&1).map(badge).join(''):'';
   el.classList.toggle('invalid',av===0);
   el.querySelector('.pk').innerHTML=set.mode==='challenge'&&mon?(x.locked?typeHTML(mon):`${mon.s[i]} · ${typeHTML(mon)}`):'';
   const pic=el.querySelector('.pic');
@@ -1440,6 +1461,7 @@ $('reroll').addEventListener('click',()=>{
   if(st.rrLeft!==Infinity)st.rrLeft--;st.rrUsed++;roll();
 });
 $('rrNum').addEventListener('change',()=>{let v=Math.round(+$('rrNum').value);if(!Number.isFinite(v)||v<0)v=0;if(v>99)v=99;set.rr=v;save();newGame()});
+$('plays').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=+b.dataset.k;if(k<0)delete set.play[set.gen];else set.play[set.gen]=k;save();newGame()});
 $('rrInf').addEventListener('click',()=>{set.inf=!set.inf;save();newGame()});
 $('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set.mode=b.dataset.v;save();newGame()});
 $('starters').addEventListener('click',e=>{
@@ -1451,7 +1473,7 @@ $('starters').addEventListener('click',e=>{
 });
 $('again').addEventListener('click',()=>{newGame();scrollTo({top:0,behavior:RM?'auto':'smooth'})});
 $('copy').addEventListener('click',async()=>{
-  const t=total(),txt=`Poké Roulette — Gen ${set.gen==='all'?'All':ROMAN[set.gen-1]}, ${set.goal==='high'?'Beat Arceus (720)':'Under Magikarp (200)'}\n`+(set.mode==='challenge'?`In-Game Challenge · rerolls used: ${st.rrUsed}\n`:'')+st.slots.map((x,i)=>`${SHORT[i]}: ${x.mon.n}${x.starter?' (starter)':''} ${x.mon.s[i]}`).join('\n')+`\nTotal: ${t}`;
+  const t=total(),txt=`Poké Roulette — Gen ${set.gen==='all'?'All':ROMAN[set.gen-1]}, ${set.goal==='high'?'Beat Arceus (720)':'Under Magikarp (200)'}\n`+(set.mode==='challenge'?`In-Game Challenge${playIdx()>=0&&GAMES[set.gen]?' · '+GAMES[set.gen][playIdx()][1]:''} · rerolls used: ${st.rrUsed}\n`:'')+st.slots.map((x,i)=>`${SHORT[i]}: ${x.mon.n}${x.starter?' (starter)':''} ${x.mon.s[i]}`).join('\n')+`\nTotal: ${t}`;
   try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied!'}catch(e){$('copy').textContent='Copy blocked'}
   setTimeout(()=>$('copy').textContent='Copy result',1500);
 });
