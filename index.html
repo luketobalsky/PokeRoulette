@@ -90,6 +90,20 @@ th:first-child,td:first-child{text-align:left}
 th{font:700 12px Rubik,system-ui,sans-serif;color:var(--mute)}
 td.c{background:var(--acc);color:#1b1300;font-weight:900;border-radius:6px}
 .btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+.starters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.st{appearance:none;border:3px solid var(--line);background:var(--screen2);color:var(--ink);border-radius:14px;padding:8px 4px 10px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.st:focus-visible,.tie button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.st.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--screen2))}
+.st .nm{font:700 14px/1.1 Rubik,system-ui,sans-serif;text-align:center}
+.st .ev{font:500 12px/1.25 Rubik,system-ui,sans-serif;color:var(--mute);text-align:center}
+.st .ev b{color:var(--ink)}
+.st .pic{max-width:96px}
+.gl{grid-column:1/-1;font:700 13px Rubik,system-ui,sans-serif;color:var(--mute);margin:6px 0 -2px}
+.tie{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--screen2);border-radius:12px;padding:10px}
+.tie p{margin:0;flex:1 1 100%;font-size:14px}
+.tie button{appearance:none;border:0;background:var(--acc);color:#1b1300;font:900 15px Rubik,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;cursor:pointer}
+.slot.starter .k::after{content:" ★"}
+.hide{display:none}
 .foot{color:#fff;opacity:.85;font-size:13px;text-align:center;margin-top:6px}
 @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:none}}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
@@ -103,12 +117,22 @@ td.c{background:var(--acc);color:#1b1300;font-weight:900;border-radius:6px}
 <header><div class="lens"></div><h1>Poké Roulette<small>Six slots. Six stats. Beat the gods or out-flop the fish.</small></h1><div class="dots"><i></i><i></i><i></i></div></header>
 
 <section class="panel" aria-label="Settings">
+  <p class="lbl">Mode</p>
+  <div class="seg" id="mode" style="margin-bottom:12px">
+    <button data-v="classic">Classic<b>roll all six</b></button>
+    <button data-v="challenge">In-Game Challenge<b>start with your starter</b></button></div>
   <p class="lbl">Generation</p>
   <div class="chips" id="gens"></div>
   <p class="lbl" style="margin-top:12px">Goal</p>
   <div class="seg" id="goal">
     <button data-v="high">Beat Arceus<b>total over 720</b></button>
     <button data-v="low">Under Magikarp<b>total under 200</b></button></div>
+</section>
+
+<section class="panel hide" id="starterPanel" aria-label="Choose your starter">
+  <div class="goal"><h2>Choose your starter</h2></div>
+  <p class="hint">Its final evolution locks its highest stat into that slot. Build the rest of the team around it.</p>
+  <div class="starters" id="starters"></div>
 </section>
 
 <section class="panel" aria-label="Slots">
@@ -1176,6 +1200,15 @@ const STATS=['HP','Attack','Defense','Sp. Atk','Sp. Def','Speed'];
 const SHORT=['HP','Atk','Def','SpA','SpD','Spe'];
 const GCOL=['#e3350d','#d4a017','#2e8b57','#7b5ea7','#3b6fd8','#d6336c','#f08c00','#0ca5b0','#9c36b5'];
 const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX'];
+const STARTERS=[[['Bulbasaur','Venusaur'],['Charmander','Charizard'],['Squirtle','Blastoise']],
+[['Chikorita','Meganium'],['Cyndaquil','Typhlosion'],['Totodile','Feraligatr']],
+[['Treecko','Sceptile'],['Torchic','Blaziken'],['Mudkip','Swampert']],
+[['Turtwig','Torterra'],['Chimchar','Infernape'],['Piplup','Empoleon']],
+[['Snivy','Serperior'],['Tepig','Emboar'],['Oshawott','Samurott']],
+[['Chespin','Chesnaught'],['Fennekin','Delphox'],['Froakie','Greninja']],
+[['Rowlet','Decidueye'],['Litten','Incineroar'],['Popplio','Primarina']],
+[['Grookey','Rillaboom'],['Scorbunny','Cinderace'],['Sobble','Inteleon']],
+[['Sprigatito','Meowscarada'],['Fuecoco','Skeledirge'],['Quaxly','Quaquaval']]];
 const ART=d=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${d}.png`;
 const SPR=d=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${d}.png`;
 const ALL=[];let g=0;
@@ -1188,8 +1221,8 @@ const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let set={gen:'1',goal:'high'};
-try{const s=JSON.parse(localStorage.getItem('sr-set2')||'{}');if(s.gen)set.gen=s.gen;if(s.goal)set.goal=s.goal}catch(e){}
+let set={gen:'1',goal:'high',mode:'classic'};
+try{const s=JSON.parse(localStorage.getItem('sr-set2')||'{}');if(s.gen)set.gen=s.gen;if(s.goal)set.goal=s.goal;if(s.mode)set.mode=s.mode}catch(e){}
 let best={};try{best=JSON.parse(localStorage.getItem('sr-best2')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('sr-set2',JSON.stringify(set));localStorage.setItem('sr-best2',JSON.stringify(best))}catch(e){}};
 
@@ -1210,22 +1243,28 @@ let st,timers=[];
 const pool=()=>set.gen==='all'?ALL:ALL.filter(m=>m.g===+set.gen);
 const target=()=>set.goal==='high'?720:200;
 const total=()=>st.slots.reduce((a,x,i)=>a+(x.locked?x.mon.s[i]:0),0);
-const key=()=>set.gen+'-'+set.goal;
+const key=()=>set.gen+'-'+set.goal+(set.mode==='challenge'?'-ch':'');
+const byName=n=>ALL.find(m=>m.n===n);
+const tops=m=>{const mx=Math.max(...m.s);return m.s.map((v,i)=>v===mx?i:-1).filter(i=>i>=0)};
 
 function renderSettings(){
   $('gens').innerHTML=ROMAN.map((r,i)=>`<button class="chip" data-g="${i+1}" aria-pressed="${set.gen===String(i+1)}">${r}</button>`).join('')+`<button class="chip" data-g="all" aria-pressed="${set.gen==='all'}">All</button>`;
+  for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.v===set.mode);
   for(const b of $('goal').children)b.setAttribute('aria-pressed',b.dataset.v===set.goal);
   document.body.classList.toggle('low',set.goal==='low');
   $('tgt').textContent=set.goal==='high'?'Beat 720':'Under 200';
   const b=best[key()];
-  $('best').textContent=b!=null?`Best for Gen ${set.gen==='all'?'All':ROMAN[set.gen-1]}, ${set.goal==='high'?'Arceus':'Magikarp'} mode: ${b}`:'';
+  $('best').textContent=b!=null?`Best for Gen ${set.gen==='all'?'All':ROMAN[set.gen-1]}, ${set.goal==='high'?'Arceus':'Magikarp'} mode${set.mode==='challenge'?' (challenge)':''}: ${b}`:'';
 }
 
 function newGame(){
   timers.forEach(clearInterval);timers=[];
-  st={slots:STATS.map(()=>({mon:null,locked:false})),round:0,sel:null,rolling:false,over:false};
+  st={slots:STATS.map(()=>({mon:null,locked:false})),round:0,sel:null,rolling:false,over:false,pre:0,waiting:set.mode==='challenge',pend:null};
   $('result').classList.remove('on');
-  renderSettings();buildGrid();roll();renderStats();
+  renderSettings();buildGrid();renderStarters();
+  if(st.waiting){$('roundTitle').textContent='Waiting on your starter';hint('Choose a starter above to begin.');updateLock();}
+  else roll();
+  renderStats();
 }
 
 function buildGrid(){
@@ -1246,6 +1285,32 @@ function paintSlot(i,mon,{pop}={}){
   });
 }
 
+function renderStarters(){
+  const p=$('starterPanel');p.classList.toggle('hide',!st.waiting);
+  if(!st.waiting)return;
+  const gens=set.gen==='all'?[0,1,2,3,4,5,6,7,8]:[+set.gen-1];
+  let h='',tie='';
+  for(const gi of gens){
+    if(tie){h+=tie;tie=''}
+    if(gens.length>1)h+=`<p class="gl">Gen ${ROMAN[gi]}</p>`;
+    STARTERS[gi].forEach(([b,f],li)=>{
+      const base=byName(b),fin=byName(f),tp=tops(fin),id=gi+'-'+li;
+      h+=`<button class="st${st.pend===id?' on':''}" data-id="${id}"><span class="pic" data-dex="${base.dex}"><span class="ball" style="--gc:${GCOL[gi]}"></span></span><span class="nm">${esc(b)}</span><span class="ev">→ ${esc(f)}<br><b>${tp.map(i=>SHORT[i]).join(' / ')} ${fin.s[tp[0]]}</b></span></button>`;
+      if(st.pend===id&&tp.length>1)tie=`<div class="tie"><p>${esc(f)} ties at ${fin.s[tp[0]]}. Which slot should it take?</p>${tp.map(i=>`<button data-slot="${i}">${STATS[i]}</button>`).join('')}</div>`;
+    });
+  }
+  $('starters').innerHTML=h+tie;
+  for(const el of $('starters').querySelectorAll('.pic[data-dex]')){
+    const d=+el.dataset.dex;loadImg(d).then(src=>{if(src&&el.isConnected){const im=new Image();im.alt='';im.src=src;el.replaceChildren(im)}});
+  }
+}
+function chooseStarter(id,slot){
+  const [gi,li]=id.split('-').map(Number),fin=byName(STARTERS[gi][li][1]);
+  st.slots[slot]={mon:fin,locked:true,starter:true};st.pre=1;st.round=1;st.waiting=false;st.pend=null;
+  renderStarters();$('grid').children[slot].classList.add('starter');
+  paintSlot(slot,fin,{pop:true});renderStats();roll();
+}
+
 function roll(){
   const used=new Set(st.slots.filter(x=>x.mon&&x.locked).map(x=>x.mon.dex));
   const open=st.slots.map((x,i)=>i).filter(i=>!st.slots[i].locked);
@@ -1253,7 +1318,7 @@ function roll(){
   for(let i=avail.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[avail[i],avail[j]]=[avail[j],avail[i]]}
   open.forEach((si,k)=>{st.slots[si].mon=avail[k];loadImg(avail[k].dex)});
   st.sel=null;updateLock();
-  $('roundTitle').textContent=`Round ${st.round+1} of 6`;
+  $('roundTitle').textContent=`Round ${st.round-st.pre+1} of ${6-st.pre}`;
   hint(st.round===5?'Last one — this Pokémon is yours.':'Tap a Pokémon to keep its slot\'s stat.');
   if(RM){open.forEach(i=>paintSlot(i,st.slots[i].mon));return}
   st.rolling=true;const P=pool();let left=open.length;
@@ -1292,7 +1357,7 @@ function renderStats(){
 function hint(t,bad){const h=$('hint');h.textContent=t;h.classList.remove('flash');if(bad){void h.offsetWidth;h.classList.add('flash')}}
 
 function lock(){
-  if(st.sel==null||st.rolling||st.over)return;
+  if(st.sel==null||st.rolling||st.over||st.waiting)return;
   const i=st.sel;st.slots[i].locked=true;st.round++;st.sel=null;
   paintSlot(i,st.slots[i].mon,{pop:true});renderStats();
   if(st.round>=6)finish();else roll();
@@ -1307,7 +1372,7 @@ function finish(){
   const bstTot=st.slots.reduce((a,x)=>a+x.mon.s.reduce((p,q)=>p+q,0),0);
   $('vsub').textContent=`Average base stat total of your six: ${Math.round(bstTot/6)}.`;
   $('tbl').innerHTML=`<tr><th>Slot · Pokémon</th>${SHORT.map(s=>`<th>${s}</th>`).join('')}<th>BST</th></tr>`+
-    st.slots.map((x,si)=>{const m=x.mon;return `<tr><td>${SHORT[si]} · ${esc(m.n)}</td>${m.s.map((q,j)=>`<td class="${j===si?'c':''}">${q}</td>`).join('')}<td>${m.s.reduce((a,b)=>a+b,0)}</td></tr>`}).join('');
+    st.slots.map((x,si)=>{const m=x.mon;return `<tr><td>${SHORT[si]} · ${esc(m.n)}${x.starter?' ★':''}</td>${m.s.map((q,j)=>`<td class="${j===si?'c':''}">${q}</td>`).join('')}<td>${m.s.reduce((a,b)=>a+b,0)}</td></tr>`}).join('');
   const k=key();if(best[k]==null||(hi?t>best[k]:t<best[k]))best[k]=t;save();renderSettings();
   $('result').classList.add('on');
   setTimeout(()=>$('result').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'}),300);
@@ -1317,6 +1382,7 @@ $('gens').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)r
 $('goal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set.goal=b.dataset.v;save();newGame()});
 $('grid').addEventListener('click',e=>{
   const el=e.target.closest('.slot');if(!el||st.over)return;const i=+el.dataset.i;
+  if(st.waiting){hint('Choose your starter first.',true);return}
   if(st.slots[i].locked){hint(`${STATS[i]} is locked with ${st.slots[i].mon.n}.`,true);return}
   if(st.rolling){hint('Hang on — still rolling…');return}
   const prev=st.sel;st.sel=prev===i?null:i;
@@ -1325,9 +1391,17 @@ $('grid').addEventListener('click',e=>{
   hint(st.sel!=null?`Keep ${st.slots[i].mon.n} for ${STATS[i]}? Tap Lock in.`:'Tap a Pokémon to keep its slot\'s stat.');
 });
 $('lock').addEventListener('click',lock);
+$('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set.mode=b.dataset.v;save();newGame()});
+$('starters').addEventListener('click',e=>{
+  const tb=e.target.closest('.tie button');if(tb){chooseStarter(st.pend,+tb.dataset.slot);return}
+  const c=e.target.closest('.st');if(!c)return;const id=c.dataset.id,[gi,li]=id.split('-').map(Number);
+  const tp=tops(byName(STARTERS[gi][li][1]));
+  if(tp.length>1){st.pend=st.pend===id?null:id;renderStarters();return}
+  chooseStarter(id,tp[0]);
+});
 $('again').addEventListener('click',()=>{newGame();scrollTo({top:0,behavior:RM?'auto':'smooth'})});
 $('copy').addEventListener('click',async()=>{
-  const t=total(),txt=`Poké Roulette — Gen ${set.gen==='all'?'All':ROMAN[set.gen-1]}, ${set.goal==='high'?'Beat Arceus (720)':'Under Magikarp (200)'}\n`+st.slots.map((x,i)=>`${SHORT[i]}: ${x.mon.n} ${x.mon.s[i]}`).join('\n')+`\nTotal: ${t}`;
+  const t=total(),txt=`Poké Roulette — Gen ${set.gen==='all'?'All':ROMAN[set.gen-1]}, ${set.goal==='high'?'Beat Arceus (720)':'Under Magikarp (200)'}\n`+(set.mode==='challenge'?'In-Game Challenge\n':'')+st.slots.map((x,i)=>`${SHORT[i]}: ${x.mon.n}${x.starter?' (starter)':''} ${x.mon.s[i]}`).join('\n')+`\nTotal: ${t}`;
   try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied!'}catch(e){$('copy').textContent='Copy blocked'}
   setTimeout(()=>$('copy').textContent='Copy result',1500);
 });
