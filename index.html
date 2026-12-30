@@ -57,7 +57,9 @@ h1 small{display:block;font:500 13px/1.3 Rubik,system-ui,sans-serif;opacity:.85;
 .slot .nm{font:700 14px/1.1 Rubik,system-ui,sans-serif;text-align:center;overflow-wrap:anywhere;min-height:2.2em;display:flex;align-items:center}
 .slot .v{display:none}
 .slot .pk{font:500 10px/1 Rubik,system-ui,sans-serif;color:var(--mute);min-height:10px;opacity:.8}
-.slot.done .pk{display:none}
+.slot .pk{font-size:10px;line-height:1.25;text-align:center;opacity:1;padding:0 2px}
+.slot.done .pk{font-size:11px;font-weight:700}
+.ty{font-weight:700}.ts{color:var(--mute);font-weight:500}
 .slot.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--screen2));transform:translateY(-3px)}
 .slot.sel .k{background:var(--acc);color:#1b1300}
 .slot.done{border-color:var(--ink);cursor:default;background:var(--screen)}
@@ -1230,6 +1232,13 @@ const STARTERS=[[['Bulbasaur','Venusaur'],['Charmander','Charizard'],['Squirtle'
 [['Grookey','Rillaboom'],['Scorbunny','Cinderace'],['Sobble','Inteleon']],
 [['Sprigatito','Meowscarada'],['Fuecoco','Skeledirge'],['Quaxly','Quaquaval']]];
 const DPPT='0000000000000000000000007700000000770000770000000000077000000077777700077777770044000000000777700000000000040044740007700540440077004444400000700000000000000000007700007007704400000077600007004774410270700047000407700004407707044000400000440700000000000000000000007777700000000774440000000000000007400000007700000070000000000000000044000077000000007700004447404400000000000000000000000077777777777777777777777777777777777777777721227117765777777777777777777777744444444444444444477712004000000';
+const TYP='gp gp gp f f fy w w w b b by bp bp bp ny ny ny n n ny ny p p e e d d p p pd p p pd a a f f na na py py gp gp gp bg bg bp bp d d n n w w F F f f w w wF P P P F F F gp gp gp wp wp rd rd rd f f wP wP es es ny ny ny w wi p p w wi hp hp hp rd P P w w e e gP gP d d F F n p p dr dr n g n w w w w w wP Pa by iP e f b n w wy wi n n w e f n rw rw rw rw ry n iy ey fy D D Dy P P g g g f f f w w w n n ny ny by by bp bp py we we e a na a ay Py Py e e e g wa wa r w gy gy gy n g g by wd wd P k ky wP h P P nP b bs n dy sd a a wp bs br bF ki n n f fr id id wr w w iy wy sy kf kf wD d d n n n F F iP e f n n e f w rd rd rk Py fy Pg g g g f fF fF w wd wd k k n n b b by b bp wg wg wg g gk gk ny ny wy wy Pa Pa Pa bw by g gF n n n bd by bh n n n F F na r n n kh sa sr sr sr FP FP e e e e b b gp p p wk wk w w fd fd f P P n d dD dD g gk ny Dy n p rP rP wd wd w wk dP dP rg rg rb rb w w n n h h h h gy P k P i i iw iw iw w w w wr w D D Dy sP sP sP r i s DP DP w d Dy sP P g g gd f fF fF w w ws ny ny ny n nw b b e e e gp gp r r rs rs b bg by by by e w w g g w wd n hy hy n n h ky n n P pk pk sP sP r Pa n ny hk Dd Dd Dd n F Fs d d pb pk pF pF g w w wy gi gi ki es n dr g e f ay by g i dy id n PF rs h ih eh P P P sD wD fs n hD P w w k g n Pf g g g f fF fF w w w n n n n n k k g g f f w w P P ny ny ny e e r r r Py Py d ds n F F F w wd wd F F bg bg bg bp bp bp ga ga g g w dk dk dk f f g br br kF kF Py h h wr wr ry ry p p k k n n P P P P P P wy wy i i i ng ng ey b bs gp gp wh wh w be be gs gs s s s e e e P P hf hf hf D D D i i i b b de F F D dh dh ks ks n ny ny ky ky f bs kD kD kD bf bf sF rF gF y ey Df De dy Di wF nP bs g g gF f f fP w w wk n nd ny fy fy b b by fn fn a a a g g F Fk n P P sh sh sh a a a a kP kP rw rw pw pD w w en en rD rD ri ri a Fy ea ra D D D sa hg hg hg hg i i yD yD a ky Dd ra Ph fw gy gy gh f f fk w w wa ny ny ny n n b be be F Fi fy ba ba r r w pw pw d d wb wb g g ga ga pf pf nF nF g g g a nP F bw bw hd hd w n n ry n fD es ha wP nD hg D DF DF ea Pa ga wa P P Ps Ph rp bF bF e sy gs kD P sa Fh p pD rs fh e s s g g g f f f w w w n n y y ys b bP bP k k g g n n w wr e e r rf rf gD gD gD d d yw w w ep ep fb fb F F h h P P Pa ka ka ka kn s h F iP dh a a F e ib ib r i Pn ek s s eD ei wD wi sD Dh Dh Dh a F pD F Fk kg e D i h Pg nP br dn wh Fp kp ay g g gk f f fh w w wF n n b b b bk e eF eF n n a a gn gn gn ny r r r f fP fh e e ey ey k k pn pn gh gh dg dg r g gf b bP P P as as as w w yk w w sp sp Dn s rp rp h h yF i i wP w Dw Fh pd nP n ks dF aP gk ha bF ed ds iw Fe ky fp re Di Di Di h sh kg ki kd kf Dk aF FD eD wD gP gD gh gh pF pP pa g sD gD fD eD rP sP n ph'.split(' ');
+const TN={n:['Normal','light-dark(#7a7a52,#b5b58a)'],f:['Fire','light-dark(#d9480f,#ff8a4c)'],w:['Water','light-dark(#2b6cd6,#6fa3ff)'],g:['Grass','light-dark(#2f8a22,#6fd25c)'],e:['Electric','light-dark(#b38600,#ffd23f)'],i:['Ice','light-dark(#1a9bb0,#7fe3f2)'],F:['Fighting','light-dark(#b42d22,#ff6b5e)'],p:['Poison','light-dark(#8e36a3,#d17ce6)'],d:['Ground','light-dark(#a3741f,#e0b469)'],y:['Flying','light-dark(#6a5bd6,#a99dff)'],P:['Psychic','light-dark(#d6336c,#ff7aa8)'],b:['Bug','light-dark(#738510,#bfd13a)'],r:['Rock','light-dark(#937a23,#cfb565)'],h:['Ghost','light-dark(#5b3f99,#a68be0)'],D:['Dragon','light-dark(#4d2fd6,#9d8cff)'],k:['Dark','light-dark(#5c4a3d,#b39a86)'],s:['Steel','light-dark(#5f6d85,#b0bccf)'],a:['Fairy','light-dark(#c9479a,#ff9fd6)']};
+/* Typings before Gen 6 (no Fairy type), and Gen 1 (no Steel type) */
+const PRE6={35:'n',36:'n',173:'n',39:'n',40:'n',174:'n',122:'P',439:'P',175:'n',176:'ny',468:'ny',209:'n',210:'n',183:'w',184:'w',298:'n',280:'P',281:'P',282:'P',303:'s',546:'g',547:'g'};
+const GEN1={81:'e',82:'e'};
+const typeCode=m=>{const g=set.gen==='all'?99:+set.gen;let c=TYP[m.dex-1];if(g<=5&&PRE6[m.dex])c=PRE6[m.dex];if(g===1&&GEN1[m.dex])c=GEN1[m.dex];return c};
+const typeHTML=m=>[...typeCode(m)].map(c=>`<span class="ty" style="color:${TN[c][1]}">${TN[c][0]}</span>`).join('<span class="ts"> | </span>');
 const ART=d=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${d}.png`;
 const SPR=d=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${d}.png`;
 const ALL=[];let g=0;
@@ -1304,7 +1313,7 @@ function paintSlot(i,mon,{pop}={}){
   const gm=el.querySelector('.gm'),av=set.mode==='challenge'&&mon&&mon.dex<=493&&!x.starter?+DPPT[mon.dex-1]:-1;
   gm.innerHTML=av>0?[[1,'d','D','Diamond'],[2,'p','P','Pearl'],[4,'t','P','Platinum']].filter(([b])=>av&b).map(([,c,l,n])=>`<i class="${c}" title="${n}">${l}</i>`).join(''):'';
   el.classList.toggle('invalid',av===0);
-  el.querySelector('.pk').textContent=set.mode==='challenge'&&mon&&!x.locked?mon.s[i]:'';
+  el.querySelector('.pk').innerHTML=set.mode==='challenge'&&mon?(x.locked?typeHTML(mon):`${mon.s[i]} · ${typeHTML(mon)}`):'';
   const pic=el.querySelector('.pic');
   pic.innerHTML=`<span class="ball" style="--gc:${mon?GCOL[mon.g-1]:'#e3350d'}"></span>`;
   if(mon)loadImg(mon.dex).then(src=>{
