@@ -106,6 +106,14 @@ td.c{background:var(--acc);color:#1b1300;font-weight:900;border-radius:6px}
 .tie button{appearance:none;border:0;background:var(--acc);color:#1b1300;font:900 15px Rubik,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;cursor:pointer}
 .slot.starter .k::after{content:" ★"}
 .hide{display:none}
+.gm{position:absolute;left:6px;top:34px;display:flex;flex-direction:column;gap:3px;z-index:1}
+.gm i{font:900 11px/18px Rubik,system-ui,sans-serif;font-style:normal;width:18px;height:18px;border-radius:50%;text-align:center;box-shadow:0 1px 2px #0004}
+.gm .d{background:#2f6fe0;color:#fff}.gm .p{background:#ffb3d9;color:#5a1238}.gm .t{background:#8d949e;color:#fff}
+.inv{display:none;position:absolute;inset:0;place-items:center;pointer-events:none;z-index:2;background:color-mix(in srgb,#e0312f 14%,transparent)}
+.inv b{transform:rotate(-24deg);font:900 clamp(18px,5.5vw,26px)/1 Rubik,system-ui,sans-serif;color:#e0312f;border:3px solid #e0312f;border-radius:8px;padding:3px 8px;background:color-mix(in srgb,var(--screen) 70%,transparent);opacity:.9;letter-spacing:.04em}
+.slot.invalid .inv{display:grid}
+.key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px;color:var(--mute);margin:-4px 0 10px}
+.key .gm{position:static;flex-direction:row}
 .rr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .rr input{width:84px;min-height:44px;font:700 16px Rubik,system-ui,sans-serif;text-align:center;border:2px solid var(--line);background:var(--screen2);color:var(--ink);border-radius:12px}
 .rr input:disabled{opacity:.4}
@@ -149,6 +157,7 @@ td.c{background:var(--acc);color:#1b1300;font-weight:900;border-radius:6px}
 <section class="panel" aria-label="Slots">
   <div class="goal"><h2 id="roundTitle">Round 1 of 6</h2><span class="tgt" id="tgt">Beat 720</span></div>
   <p class="hint" id="hint">Tap a Pokémon to keep its slot's stat.</p>
+  <p class="key hide" id="key"><span class="gm"><i class="d">D</i><i class="p">P</i><i class="t">P</i></span><span>Diamond · Pearl · Platinum: catchable before the Elite Four</span></p>
   <div class="grid" id="grid"></div>
   <div class="lockbar one" id="lockbar"><button class="btn go" id="lock" disabled>Pick one to keep</button><button class="btn alt rb hide" id="reroll">Reroll</button></div>
 </section>
@@ -1220,6 +1229,7 @@ const STARTERS=[[['Bulbasaur','Venusaur'],['Charmander','Charizard'],['Squirtle'
 [['Rowlet','Decidueye'],['Litten','Incineroar'],['Popplio','Primarina']],
 [['Grookey','Rillaboom'],['Scorbunny','Cinderace'],['Sobble','Inteleon']],
 [['Sprigatito','Meowscarada'],['Fuecoco','Skeledirge'],['Quaxly','Quaquaval']]];
+const DPPT='0000000000000000000000007700000000770000770000000000077000000077777700077777770044000000000777700000000000040044740007700540440077004444400000700000000000000000007700007007704400000077600007004774410270700047000407700004407707044000400000440700000000000000000000007777700000000774440000000000000007400000007700000070000000000000000044000077000000007700004447404400000000000000000000000077777777777777777777777777777777777777777721227117765777777777777777777777744444444444444444477712004000000';
 const ART=d=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${d}.png`;
 const SPR=d=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${d}.png`;
 const ALL=[];let g=0;
@@ -1262,7 +1272,7 @@ function renderSettings(){
   $('gens').innerHTML=ROMAN.map((r,i)=>`<button class="chip" data-g="${i+1}" aria-pressed="${set.gen===String(i+1)}">${r}</button>`).join('')+`<button class="chip" data-g="all" aria-pressed="${set.gen==='all'}">All</button>`;
   for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.v===set.mode);
   const ch=set.mode==='challenge';
-  $('rrRow').classList.toggle('hide',!ch);$('rrNum').value=set.rr;$('rrNum').disabled=set.inf;$('rrInf').setAttribute('aria-pressed',set.inf);
+  $('rrRow').classList.toggle('hide',!ch);$('key').classList.toggle('hide',!ch);$('rrNum').value=set.rr;$('rrNum').disabled=set.inf;$('rrInf').setAttribute('aria-pressed',set.inf);
   $('reroll').classList.toggle('hide',!ch);$('lockbar').classList.toggle('one',!ch);
   for(const b of $('goal').children)b.setAttribute('aria-pressed',b.dataset.v===set.goal);
   document.body.classList.toggle('low',set.goal==='low');
@@ -1282,7 +1292,7 @@ function newGame(){
 }
 
 function buildGrid(){
-  $('grid').innerHTML=STATS.map((s,i)=>`<button class="slot" data-i="${i}"><span class="k">${s}</span><span class="pic"><span class="ball"></span></span><span class="nm">—</span><span class="pk"></span><span class="v"></span></button>`).join('');
+  $('grid').innerHTML=STATS.map((s,i)=>`<button class="slot" data-i="${i}"><span class="k">${s}</span><span class="pic"><span class="ball"></span></span><span class="nm">—</span><span class="pk"></span><span class="v"></span><span class="gm"></span><span class="inv"><b>INVALID</b></span></button>`).join('');
 }
 
 function paintSlot(i,mon,{pop}={}){
@@ -1291,6 +1301,9 @@ function paintSlot(i,mon,{pop}={}){
   el.setAttribute('aria-pressed',st.sel===i);
   el.querySelector('.nm').textContent=mon?mon.n:'—';
   el.querySelector('.v').textContent=x.locked?mon.s[i]:'';
+  const gm=el.querySelector('.gm'),av=set.mode==='challenge'&&mon&&mon.dex<=493&&!x.starter?+DPPT[mon.dex-1]:-1;
+  gm.innerHTML=av>0?[[1,'d','D','Diamond'],[2,'p','P','Pearl'],[4,'t','P','Platinum']].filter(([b])=>av&b).map(([,c,l,n])=>`<i class="${c}" title="${n}">${l}</i>`).join(''):'';
+  el.classList.toggle('invalid',av===0);
   el.querySelector('.pk').textContent=set.mode==='challenge'&&mon&&!x.locked?mon.s[i]:'';
   const pic=el.querySelector('.pic');
   pic.innerHTML=`<span class="ball" style="--gc:${mon?GCOL[mon.g-1]:'#e3350d'}"></span>`;
