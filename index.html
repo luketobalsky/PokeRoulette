@@ -65,7 +65,7 @@ h1 small{display:block;font:500 13px/1.3 Rubik,system-ui,sans-serif;opacity:.85;
 .slot.done .v{display:block;position:absolute;right:6px;top:34px;font:900 clamp(22px,6vw,30px)/1 Rubik,system-ui,sans-serif;background:var(--ink);color:var(--screen);padding:4px 7px;border-radius:9px;font-variant-numeric:tabular-nums}
 .slot.pop .v{animation:pop .45s}
 .lockbar{margin-top:12px}
-.btn{appearance:none;border:0;background:var(--ink);color:var(--screen);font:900 17px Rubik,system-ui,sans-serif;min-height:52px;padding:0 20px;border-radius:14px;cursor:pointer;width:100%}
+.btn{appearance:none;border:0;background:var(--ink);color:var(--screen);font:900 17px/1.1 Rubik,system-ui,sans-serif;min-height:52px;padding:0 20px;border-radius:14px;cursor:pointer;width:100%}
 .btn:disabled{opacity:.35;cursor:default}
 .btn.go{background:var(--acc);color:#1b1300}
 .btn.alt{background:var(--screen2);color:var(--ink);border:2px solid var(--line)}
@@ -106,6 +106,13 @@ td.c{background:var(--acc);color:#1b1300;font-weight:900;border-radius:6px}
 .tie button{appearance:none;border:0;background:var(--acc);color:#1b1300;font:900 15px Rubik,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;cursor:pointer}
 .slot.starter .k::after{content:" ★"}
 .hide{display:none}
+.rr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rr input{width:84px;min-height:44px;font:700 16px Rubik,system-ui,sans-serif;text-align:center;border:2px solid var(--line);background:var(--screen2);color:var(--ink);border-radius:12px}
+.rr input:disabled{opacity:.4}
+.rr input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.lockbar{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
+.lockbar.one{grid-template-columns:minmax(0,1fr)}
+.btn.rb{font-size:15px;line-height:1.1}
 .foot{color:#fff;opacity:.85;font-size:13px;text-align:center;margin-top:6px}
 @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:none}}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
@@ -123,6 +130,8 @@ td.c{background:var(--acc);color:#1b1300;font-weight:900;border-radius:6px}
   <div class="seg" id="mode" style="margin-bottom:12px">
     <button data-v="classic">Classic<b>roll all six</b></button>
     <button data-v="challenge">In-Game Challenge<b>start with your starter</b></button></div>
+  <div id="rrRow" class="hide" style="margin-bottom:12px"><p class="lbl">Rerolls allowed</p>
+    <div class="rr"><input id="rrNum" type="number" inputmode="numeric" min="0" max="99" aria-label="Number of rerolls"><button class="chip" id="rrInf" aria-pressed="false">∞ Infinite</button></div></div>
   <p class="lbl">Generation</p>
   <div class="chips" id="gens"></div>
   <p class="lbl" style="margin-top:12px">Goal</p>
@@ -141,7 +150,7 @@ td.c{background:var(--acc);color:#1b1300;font-weight:900;border-radius:6px}
   <div class="goal"><h2 id="roundTitle">Round 1 of 6</h2><span class="tgt" id="tgt">Beat 720</span></div>
   <p class="hint" id="hint">Tap a Pokémon to keep its slot's stat.</p>
   <div class="grid" id="grid"></div>
-  <div class="lockbar"><button class="btn go" id="lock" disabled>Pick a Pokémon to keep</button></div>
+  <div class="lockbar one" id="lockbar"><button class="btn go" id="lock" disabled>Pick one to keep</button><button class="btn alt rb hide" id="reroll">Reroll</button></div>
 </section>
 
 <section class="panel" aria-label="Your stats">
@@ -1223,8 +1232,8 @@ const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let set={gen:'1',goal:'high',mode:'classic'};
-try{const s=JSON.parse(localStorage.getItem('sr-set2')||'{}');if(s.gen)set.gen=s.gen;if(s.goal)set.goal=s.goal;if(s.mode)set.mode=s.mode}catch(e){}
+let set={gen:'1',goal:'high',mode:'classic',rr:3,inf:false};
+try{const s=JSON.parse(localStorage.getItem('sr-set2')||'{}');if(s.gen)set.gen=s.gen;if(s.goal)set.goal=s.goal;if(s.mode)set.mode=s.mode;if(Number.isFinite(s.rr))set.rr=s.rr;if(typeof s.inf==='boolean')set.inf=s.inf}catch(e){}
 let best={};try{best=JSON.parse(localStorage.getItem('sr-best2')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('sr-set2',JSON.stringify(set));localStorage.setItem('sr-best2',JSON.stringify(best))}catch(e){}};
 
@@ -1252,6 +1261,9 @@ const tops=m=>{const mx=Math.max(...m.s);return m.s.map((v,i)=>v===mx?i:-1).filt
 function renderSettings(){
   $('gens').innerHTML=ROMAN.map((r,i)=>`<button class="chip" data-g="${i+1}" aria-pressed="${set.gen===String(i+1)}">${r}</button>`).join('')+`<button class="chip" data-g="all" aria-pressed="${set.gen==='all'}">All</button>`;
   for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.v===set.mode);
+  const ch=set.mode==='challenge';
+  $('rrRow').classList.toggle('hide',!ch);$('rrNum').value=set.rr;$('rrNum').disabled=set.inf;$('rrInf').setAttribute('aria-pressed',set.inf);
+  $('reroll').classList.toggle('hide',!ch);$('lockbar').classList.toggle('one',!ch);
   for(const b of $('goal').children)b.setAttribute('aria-pressed',b.dataset.v===set.goal);
   document.body.classList.toggle('low',set.goal==='low');
   $('tgt').textContent=set.goal==='high'?'Beat 720':'Under 200';
@@ -1261,7 +1273,7 @@ function renderSettings(){
 
 function newGame(){
   timers.forEach(clearInterval);timers=[];
-  st={slots:STATS.map(()=>({mon:null,locked:false})),round:0,sel:null,rolling:false,over:false,pre:0,waiting:set.mode==='challenge',pend:null};
+  st={slots:STATS.map(()=>({mon:null,locked:false})),round:0,sel:null,rolling:false,over:false,pre:0,waiting:set.mode==='challenge',pend:null,rrLeft:set.inf?Infinity:set.rr,rrUsed:0};
   $('result').classList.remove('on');
   renderSettings();buildGrid();renderStarters();
   if(st.waiting){$('roundTitle').textContent='Waiting on your starter';hint('Choose a starter above to begin.');updateLock();}
@@ -1336,10 +1348,16 @@ function roll(){
   });
 }
 
+function updateReroll(){
+  const r=$('reroll');if(!st)return;
+  r.textContent=st.rrLeft===Infinity?'Reroll ∞':`Reroll (${st.rrLeft})`;
+  r.disabled=st.over||st.waiting||st.rrLeft<=0;
+}
 function updateLock(){
+  updateReroll();
   const b=$('lock');
   if(st.over){b.disabled=true;b.textContent='Run complete';return}
-  if(st.sel==null){b.disabled=true;b.textContent='Pick a Pokémon to keep';return}
+  if(st.sel==null){b.disabled=true;b.textContent='Pick one to keep';return}
   b.disabled=false;b.textContent=`Lock in ${st.slots[st.sel].mon.n} · ${STATS[st.sel]}`;
 }
 
@@ -1373,7 +1391,7 @@ function finish(){
   const v=$('verdict');v.className='verdict '+(win?'win':'lose');
   v.textContent=t===T?`${t} — dead tie, so close!`:win?(hi?`${t} — you beat Arceus!`:`${t} — lower than Magikarp!`):(hi?`${t} — Arceus wins by ${T-t}`:`${t} — Magikarp is lower by ${t-T}`);
   const bstTot=st.slots.reduce((a,x)=>a+x.mon.s.reduce((p,q)=>p+q,0),0);
-  $('vsub').textContent=`Average base stat total of your six: ${Math.round(bstTot/6)}.`;
+  $('vsub').textContent=`Average base stat total of your six: ${Math.round(bstTot/6)}.`+(set.mode==='challenge'?` Rerolls used: ${st.rrUsed}.`:'');
   $('tbl').innerHTML=`<tr><th>Slot · Pokémon</th>${SHORT.map(s=>`<th>${s}</th>`).join('')}<th>BST</th></tr>`+
     st.slots.map((x,si)=>{const m=x.mon;return `<tr><td>${SHORT[si]} · ${esc(m.n)}${x.starter?' ★':''}</td>${m.s.map((q,j)=>`<td class="${j===si?'c':''}">${q}</td>`).join('')}<td>${m.s.reduce((a,b)=>a+b,0)}</td></tr>`}).join('');
   const k=key();if(best[k]==null||(hi?t>best[k]:t<best[k]))best[k]=t;save();renderSettings();
@@ -1394,6 +1412,13 @@ $('grid').addEventListener('click',e=>{
   hint(st.sel!=null?`Keep ${st.slots[i].mon.n} for ${STATS[i]}? Tap Lock in.`:'Tap a Pokémon to keep its slot\'s stat.');
 });
 $('lock').addEventListener('click',lock);
+$('reroll').addEventListener('click',()=>{
+  if(st.over||st.waiting||st.rrLeft<=0)return;
+  if(st.rolling){hint('Hang on — still rolling…');return}
+  if(st.rrLeft!==Infinity)st.rrLeft--;st.rrUsed++;roll();
+});
+$('rrNum').addEventListener('change',()=>{let v=Math.round(+$('rrNum').value);if(!Number.isFinite(v)||v<0)v=0;if(v>99)v=99;set.rr=v;save();newGame()});
+$('rrInf').addEventListener('click',()=>{set.inf=!set.inf;save();newGame()});
 $('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set.mode=b.dataset.v;save();newGame()});
 $('starters').addEventListener('click',e=>{
   const tb=e.target.closest('.tie button');if(tb){chooseStarter(st.pend,+tb.dataset.slot);return}
@@ -1404,7 +1429,7 @@ $('starters').addEventListener('click',e=>{
 });
 $('again').addEventListener('click',()=>{newGame();scrollTo({top:0,behavior:RM?'auto':'smooth'})});
 $('copy').addEventListener('click',async()=>{
-  const t=total(),txt=`Poké Roulette — Gen ${set.gen==='all'?'All':ROMAN[set.gen-1]}, ${set.goal==='high'?'Beat Arceus (720)':'Under Magikarp (200)'}\n`+(set.mode==='challenge'?'In-Game Challenge\n':'')+st.slots.map((x,i)=>`${SHORT[i]}: ${x.mon.n}${x.starter?' (starter)':''} ${x.mon.s[i]}`).join('\n')+`\nTotal: ${t}`;
+  const t=total(),txt=`Poké Roulette — Gen ${set.gen==='all'?'All':ROMAN[set.gen-1]}, ${set.goal==='high'?'Beat Arceus (720)':'Under Magikarp (200)'}\n`+(set.mode==='challenge'?`In-Game Challenge · rerolls used: ${st.rrUsed}\n`:'')+st.slots.map((x,i)=>`${SHORT[i]}: ${x.mon.n}${x.starter?' (starter)':''} ${x.mon.s[i]}`).join('\n')+`\nTotal: ${t}`;
   try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied!'}catch(e){$('copy').textContent='Copy blocked'}
   setTimeout(()=>$('copy').textContent='Copy result',1500);
 });
